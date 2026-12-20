@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Norton weather board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ===== Setup: paste your Tempest token between the quotes, or use the Settings button on the board. ===== */
+</style>
+<script>
+const CONFIG = {
+  tempestStation: 122875,
+  tempestToken: "",  // each device pastes its token in Settings (kept only in that browser)
+  nwsStation: "KLNP",        // Wise / Lonesome Pine airport: wind and sky
+  iemStation: "LNP", iemNetwork: "VA_ASOS",
+  refreshMinutes: 5
+};
+</script>
+<style>
+:root{--navy:#0b2545;--sky:#13315c;--ink:#10203a;--mute:#5a6b85;--line:#d8e0ec;--bg:#f4f7fb;--card:#fff;--warm:#e4572e;--cold:#2a6fdb;--rain:#1789c9;--wind:#2e7d5b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+header{background:var(--navy);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:14px clamp(16px,3vw,40px)}
+header h1{margin:0;font-size:clamp(30px,3.4vw,50px);line-height:1.05;font-weight:700}
+header .date{font-size:clamp(18px,1.8vw,26px);opacity:.9}
+header .clock{margin-left:auto;font-family:"Barlow Condensed";font-size:clamp(34px,3.6vw,56px);font-weight:600}
+nav{display:flex;gap:8px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+header button{background:transparent;color:#fff;border-color:#ffffff55}
+header button[aria-pressed=true]{background:#fff;color:var(--navy)}
+main{padding:clamp(12px,2vw,28px) clamp(16px,3vw,40px);max-width:1800px;margin:0 auto}
+.grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,1fr);gap:clamp(12px,1.6vw,24px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:clamp(14px,1.6vw,24px);position:relative}
+.card h2{margin:0 0 4px;font-size:clamp(22px,1.9vw,30px);font-weight:600;color:var(--sky)}
+.src{font-size:13px;color:var(--mute)}
+.big{font-size:clamp(90px,10vw,170px);font-weight:700;line-height:.95;letter-spacing:-.02em}
+.temp .big{color:var(--warm)}
+.hl{display:flex;gap:28px;font-size:clamp(22px,2vw,32px);font-family:"Barlow Condensed";font-weight:600;margin-top:8px}
+.hl .hi{color:var(--warm)}.hl .lo{color:var(--cold)}
+.feels{font-size:clamp(18px,1.4vw,22px);color:var(--mute);margin-top:4px}
+.sky{font-size:clamp(24px,2.2vw,34px);font-family:"Barlow Condensed";font-weight:600;margin-top:10px}
+.rainwrap{display:flex;gap:20px;align-items:flex-end}
+.gauge{width:clamp(70px,6vw,100px);height:clamp(200px,20vw,300px);border:4px solid var(--sky);border-top:none;border-radius:0 0 14px 14px;position:relative;background:linear-gradient(#fff,#f0f6fc);flex:none}
+.gauge .water{position:absolute;left:0;right:0;bottom:0;background:var(--rain);border-radius:0 0 9px 9px;transition:height .8s}
+.gauge .tick{position:absolute;left:0;width:30%;border-top:2px solid var(--sky);font-size:12px}
+.gauge .tick span{position:absolute;left:calc(100% + 4px);top:-9px;font-weight:600;color:var(--sky);white-space:nowrap}
+.rain .big{color:var(--rain);font-size:clamp(70px,7vw,120px)}
+.unit{font-size:.4em;font-weight:600;margin-left:4px}
+.small{font-size:clamp(18px,1.4vw,22px)}
+.compass{width:100%;max-width:300px;aspect-ratio:1;display:block;margin:4px auto 0}
+.windtxt{text-align:center;font-family:"Barlow Condensed";font-size:clamp(28px,2.6vw,42px);font-weight:700;color:var(--wind);line-height:1.1}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:clamp(10px,1.2vw,18px);margin-top:clamp(12px,1.6vw,24px)}
+.stat .num{font-size:clamp(34px,3vw,52px);font-weight:700;line-height:1}
+.stat .lab{color:var(--mute);font-size:15px}
+.note{margin-top:clamp(12px,1.6vw,24px);background:var(--navy);color:#fff;border-radius:14px;padding:clamp(14px,1.6vw,22px)}
+.note h2{margin:0 0 8px;font-size:clamp(22px,1.9vw,30px)}
+.nb{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.nb div{background:#ffffff14;border-radius:10px;padding:8px 12px}
+.nb b{display:block;font:700 clamp(24px,2.2vw,34px) "Barlow Condensed"}
+.nb span{font-size:14px;opacity:.85}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:10px}
+.day{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;text-align:center}
+.day .d{font-weight:600}
+.day .t{font:700 22px "Barlow Condensed"}.day .t i{font-style:normal;color:var(--cold)}
+.day .r{color:var(--rain);font-weight:600}
+.banner{background:#fff4d6;border:1px solid #f0c94b;border-radius:10px;padding:10px 14px;margin-bottom:14px;display:none}
+.err{color:#b3261e;font-size:14px}
+#archive{display:none}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+.controls input{font:16px Barlow;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:12px;overflow:hidden;font-size:18px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{background:var(--sky);color:#fff;font-weight:600;position:sticky;top:0}
+tr.we td{color:var(--mute)}
+tr.hit td{background:#fff4d6}
+td.rn{color:var(--rain);font-weight:600}
+.scroll{overflow-x:auto}
+dialog{border:none;border-radius:14px;padding:24px;max-width:560px;width:92vw}
+dialog::backdrop{background:#0b254599}
+dialog input{width:100%;font:16px Barlow;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:8px;margin:6px 0 12px}
+footer{padding:8px clamp(16px,3vw,40px) 20px;color:var(--mute);font-size:13px}
+footer a{color:inherit}
+@media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Norton weather</h1>
+    <div class="date" id="today">&nbsp;</div>
+  </div>
+  <nav>
+    <button id="tabNow" aria-pressed="true">Today</button>
+    <button id="tabArch" aria-pressed="false">Archive</button>
+    <button id="btnSet">Settings</button>
+  </nav>
+  <div class="clock" id="clock">&nbsp;</div>
+</header>
+
+<main>
+<div class="banner" id="banner"></div>
+
+<section id="now">
+  <div class="grid">
+    <div class="card temp">
+      <h2>Temperature</h2>
+      <div class="big" id="tNow">--°</div>
+      <div class="hl"><span class="hi">High <span id="tHi">–</span>°</span><span class="lo">Low <span id="tLo">–</span>°</span></div>
+      <div class="feels" id="tFeel">&nbsp;</div>
+      <div class="sky" id="sky">&nbsp;</div>
+      <div class="src" id="tSrc">&nbsp;</div>
+    </div>
+    <div class="card rain">
+      <h2>Rain gauge</h2>
+      <div class="rainwrap">
+        <div class="gauge" id="gauge"><div class="water" id="water" style="height:0"></div></div>
+        <div>
+          <div class="small">Today since midnight</div>
+          <div class="big"><span id="rToday">–</span><span class="unit">in</span></div>
+          <div class="small">Yesterday: <b id="rYest">–</b> in</div>
+          <div class="small" id="rRate">&nbsp;</div>
+        </div>
+      </div>
+      <div class="src" id="rSrc">Tempest station</div>
+    </div>
+    <div class="card">
+      <h2>Wind</h2>
+      <svg class="compass" id="compass" viewBox="-110 -110 220 220" role="img" aria-label="Wind direction compass"></svg>
+      <div class="windtxt" id="wTxt">–</div>
+      <div class="src" id="wSrc">NWS station KLNP, Lonesome Pine Airport</div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <div class="card stat"><div class="num" id="sHum">–</div><div class="lab">Relative humidity</div></div>
+    <div class="card stat"><div class="num" id="sDew">–</div><div class="lab">Dew point</div></div>
+    <div class="card stat"><div class="num" id="sPres">–</div><div class="lab" id="sPresL">Pressure (sea level)</div></div>
+    <div class="card stat"><div class="num" id="sGust">–</div><div class="lab">Wind gust (KLNP)</div></div>
+    <div class="card stat"><div class="num" id="sUV">–</div><div class="lab">UV index</div></div>
+    <div class="card stat"><div class="num" id="sLtg">–</div><div class="lab">Lightning strikes, last hour</div></div>
+  </div>
+
+  <div class="note">
+    <h2>Copy into your Data Notebook</h2>
+    <div class="nb" id="nb"></div>
+  </div>
+
+  <h2 style="margin:22px 0 0;font:600 26px 'Barlow Condensed';color:var(--sky)">Last 7 days</h2>
+  <div class="week" id="week"></div>
+</section>
+
+<section id="archive">
+  <div class="controls">
+    <label for="from">From</label><input type="date" id="from">
+    <label for="to">To</label><input type="date" id="to">
+    <button id="btnLoad">Show</button>
+    <button id="btnCopy">Copy table</button>
+    <button id="btnCsv">Download CSV</button>
+    <span class="src" id="archMsg"></span>
+  </div>
+  <div class="scroll"><table class="stack" id="tbl"><thead><tr><th>Date</th><th>High °F</th><th>Low °F</th><th>Rain in</th><th>Avg wind</th><th>Wind from</th><th>Top gust mph</th><th>Pressure inHg</th></tr></thead><tbody></tbody></table></div>
+  <p class="src">Temperature, rain and pressure: Tempest station 122875 (KLNP airport temperature is used when the Tempest has no reading). Wind: KLNP daily summary from the Iowa Environmental Mesonet ASOS archive. Weekends are greyed.</p>
+</section>
+</main>
+
+<footer>
+  <span id="upd">Loading…</span> ·
+  Data: <a href="https://tempestwx.com/station/122875/grid">Tempest</a>, <a href="https://www.weather.gov/">National Weather Service</a> KLNP, <a href="https://mesonet.agron.iastate.edu/">Iowa Environmental Mesonet</a>
+</footer>
+
+<dialog id="dlg">
+  <h2 style="margin-top:0;font-family:'Barlow Condensed'">Settings</h2>
+  <p>Rain, temperature and pressure come from your Tempest station. To read it, paste a personal access token. Make one at <b>tempestwx.com → Settings → Data Authorizations → Create Token</b>.</p>
+  <label for="tok">Tempest token</label>
+  <input id="tok" type="password" autocomplete="off" placeholder="paste token">
+  <label for="sid">Tempest station number</label>
+  <input id="sid" type="number" inputmode="numeric">
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button id="dlgCancel">Cancel</button><button id="dlgSave" style="background:var(--navy);color:#fff">Save</button></div>
+</dialog>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}}, set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const cfg = {...CONFIG};
+cfg.tempestToken = store.get('nwb_token') || cfg.tempestToken;
+cfg.tempestStation = +(store.get('nwb_station') || cfg.tempestStation);
+
+const C2F = c => c==null?null:c*9/5+32, mm2in = m => m==null?null:m/25.4, mb2in = m => m==null?null:m*0.02953;
+const kmh2mph = k => k==null?null:k/1.609344, ms2mph = m => m==null?null:m*2.236936, kt2mph = k => k==null?null:k*1.150779;
+const r0 = v => v==null||isNaN(v)?'–':Math.round(v), r2 = v => v==null||isNaN(v)?'–':v.toFixed(2);
+const DIRS = ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'];
+const card = d => d==null?'–':DIRS[Math.round(((d%360)+360)%360/22.5)%16];
+const pad = n => String(n).padStart(2,'0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseYmd = s => {const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const esc = s => String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dayName = s => parseYmd(s).toLocaleDateString(undefined,{weekday:'short'});
+const shortDate = s => parseYmd(s).toLocaleDateString(undefined,{month:'numeric',day:'numeric'});
+
+async function getJSON(url, opts){
+  const r = await fetch(url, opts);
+  if(!r.ok) throw new Error(r.status+' '+url.split('?')[0]);
+  return r.json();
+}
+
+/* ---------- clock ---------- */
+function tick(){
+  const n = new Date();
+  $('clock').textContent = n.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+  $('today').textContent = n.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+}
+tick(); setInterval(tick, 10000);
+
+/* ---------- compass ---------- */
+function drawCompass(dir, mph){
+  const s = $('compass'); let h = '<circle r="100" fill="#f4f7fb" stroke="#13315c" stroke-width="3"/>';
+  for(let i=0;i<16;i++){const a=i*22.5*Math.PI/180, l=i%4?6:12; h+=`<line x1="${Math.sin(a)*(100-l)}" y1="${-Math.cos(a)*(100-l)}" x2="${Math.sin(a)*100}" y2="${-Math.cos(a)*100}" stroke="#13315c" stroke-width="${i%4?1.5:3}"/>`}
+  [['N',0],['E',90],['S',180],['W',270]].forEach(([t,a])=>{const r=a*Math.PI/180;h+=`<text x="${Math.sin(r)*78}" y="${-Math.cos(r)*78+8}" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="24" fill="#13315c">${t}</text>`});
+  if(dir!=null && mph>0.5){
+    // arrow starts at the side the wind comes FROM and points the way it blows
+    h += `<g transform="rotate(${dir})"><line x1="0" y1="-62" x2="0" y2="44" stroke="#2e7d5b" stroke-width="9" stroke-linecap="round"/><polygon points="0,66 -18,34 18,34" fill="#2e7d5b"/><circle cy="-62" r="9" fill="#2e7d5b"/></g>`;
+  } else h += `<circle r="10" fill="none" stroke="#2e7d5b" stroke-width="4"/>`;
+  s.innerHTML = h;
+}
+drawCompass(null,0);
+
+/* ---------- rain gauge ---------- */
+function drawGauge(inches){
+  const max = Math.max(1, Math.ceil((inches||0)*2)/2);
+  const g = $('gauge'); g.querySelectorAll('.tick').forEach(t=>t.remove());
+  for(let v=0.25; v<=max+1e-9; v+=0.25){
+    const t=document.createElement('div'); t.className='tick'; t.style.bottom=(v/max*100)+'%';
+    if(Math.abs(v*2-Math.round(v*2))<1e-9){const s=document.createElement('span');s.textContent=v.toFixed(1)+'"';t.appendChild(s)}
+    g.appendChild(t);
+  }
+  $('water').style.height = Math.min(100,(inches||0)/max*100)+'%';
+}
+drawGauge(0);
+
+/* ---------- data ---------- */
+let state = {tempest:null, stats:null, nws:null, nwsToday:null, iem:{}};
+const msgs = [];
+
+async function loadTempest(){
+  if(!cfg.tempestToken) return;
+  const base = 'https://swd.weatherflow.com/swd/rest';
+  const q = `${cfg.tempestStation}?token=${encodeURIComponent(cfg.tempestToken)}`;
+  const statsDue = !state.stats || Date.now()-state.statsAt > 30*60000;
+  const sp = statsDue ? getJSON(`${base}/stats/station/${q}`).then(j=>{state.stats=j;state.statsAt=Date.now();safeRender()}).catch(e=>msgs.push('Tempest history: '+e.message)) : null;
+  state.tempest = await getJSON(`${base}/observations/station/${q}`); safeRender();
+  await sp;
+}
+async function loadNWS(){
+  const h = {headers:{Accept:'application/geo+json'}};
+  state.nws = await getJSON(`https://api.weather.gov/stations/${CONFIG.nwsStation}/observations/latest`, h); safeRender();
+  const mid = new Date(); mid.setHours(0,0,0,0);
+  state.nwsToday = await getJSON(`https://api.weather.gov/stations/${CONFIG.nwsStation}/observations?start=${encodeURIComponent(mid.toISOString())}`, h).catch(()=>null);
+}
+async function loadIEM(years){
+  await Promise.all(years.map(async y=>{
+    if(state.iem[y] && y!==new Date().getFullYear() ) return;
+    const j = await getJSON(`https://mesonet.agron.iastate.edu/api/1/daily.json?station=${CONFIG.iemStation}&network=${CONFIG.iemNetwork}&year=${y}`);
+    state.iem[y] = j.data||[];
+  }));
+}
+
+/* Tempest stats_day rows: [date, p_avg, p_hi, p_lo, t_avg, t_hi, t_lo, ... , precip_today(27), precip_final(28) ...] (indexes after the date) */
+function tempestDays(){
+  const out = {};
+  // stats_day pressure is station pressure; scale to sea level with the current obs ratio (about 1.084 at Burton)
+  const ob = state.tempest?.obs?.[0];
+  const k = ob?.sea_level_pressure && ob?.station_pressure ? ob.sea_level_pressure/ob.station_pressure : 1.0844;
+  const rows = state.stats?.stats_day || [];
+  rows.forEach(a=>{
+    const o = typeof a[0]==='string'?1:0, d = o?a[0]:null; if(!d) return;
+    const fin = a[28+o], today = a[27+o];
+    out[d] = {hi:C2F(a[4+o]), lo:C2F(a[5+o]), pres:mb2in(a[0+o]*k), rain:mm2in(fin!=null?fin:today)};
+  });
+  return out;
+}
+function iemDays(){
+  const out = {};
+  Object.values(state.iem).flat().forEach(r=>{ out[r.date] = {hi:r.max_tmpf, lo:r.min_tmpf, gust:r.max_gust!=null?kt2mph(r.max_gust):null, avg:kt2mph(r.avg_sknt), dir:r.vector_avg_drct}; });
+  return out;
+}
+function dayRows(from, to){
+  const t = tempestDays(), w = iemDays(), rows=[];
+  for(let d=parseYmd(from); d<=parseYmd(to); d.setDate(d.getDate()+1)){
+    const k=ymd(d), a=t[k]||{}, b=w[k]||{};
+    rows.push({date:k, we:d.getDay()%6===0, hi:a.hi??b.hi, lo:a.lo??b.lo, rain:a.rain, avg:b.avg, dir:b.dir, gust:b.gust, pres:a.pres, tsrc:a.hi!=null?'T':(b.hi!=null?'K':'')});
+  }
+  return rows;
+}
+
+/* ---------- render: today ---------- */
+function safeRender(){ try{ renderNow(); }catch(e){ console.error(e); } }
+function renderNow(){
+  const ob = state.tempest?.obs?.[0];
+  const np = state.nws?.properties || {};
+  const nT = C2F(np.temperature?.value);
+  let tNow, hi, lo;
+  // today's KLNP high/low from this morning's observations
+  let kHi=null,kLo=null;
+  (state.nwsToday?.features||[]).forEach(f=>{const v=C2F(f.properties.temperature?.value); if(v!=null){kHi=kHi==null?v:Math.max(kHi,v);kLo=kLo==null?v:Math.min(kLo,v)}});
+  const td = tempestDays()[ymd(new Date())];
+  if(ob){
+    tNow = C2F(ob.air_temperature);
+    hi = td?.hi; lo = td?.lo;
+    if(tNow!=null){ if(hi==null||tNow>hi) hi=Math.max(hi??tNow,tNow); if(lo==null||tNow<lo) lo=Math.min(lo??tNow,tNow); }
+    $('tSrc').textContent = (state.tempest?.station_name||'Tempest station '+cfg.tempestStation)+' · '+new Date(ob.timestamp*1000).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+    $('tFeel').textContent = 'Feels like '+r0(C2F(ob.feels_like))+'°';
+    $('sHum').textContent = r0(ob.relative_humidity)+'%';
+    $('sDew').textContent = r0(C2F(ob.dew_point))+'°';
+    $('sPres').textContent = r2(mb2in(ob.sea_level_pressure));
+    $('sPresL').textContent = 'Pressure, inHg'+(ob.pressure_trend?' · '+ob.pressure_trend:'');
+    $('sUV').textContent = ob.uv==null?'–':Math.round(ob.uv);
+    $('sLtg').textContent = ob.lightning_strike_count_last_1hr??'–';
+    const rt = mm2in(ob.precip_accum_local_day), ry = mm2in(ob.precip_accum_local_yesterday_final ?? ob.precip_accum_local_yesterday);
+    $('rToday').textContent = r2(rt); $('rYest').textContent = r2(ry); drawGauge(rt);
+    $('rRate').textContent = ob.precip>0 ? 'Raining now: '+r2(mm2in(ob.precip)*60)+' in/hr' : 'Not raining now';
+    $('rSrc').textContent = (state.tempest?.station_name||'Tempest station '+cfg.tempestStation)+' Tempest';
+  } else {
+    tNow = nT; hi = kHi; lo = kLo;
+    $('tSrc').textContent = 'KLNP airport (connect the Tempest for school readings)';
+    $('tFeel').textContent = np.windChill?.value!=null?'Wind chill '+r0(C2F(np.windChill.value))+'°':(np.heatIndex?.value!=null?'Heat index '+r0(C2F(np.heatIndex.value))+'°':'');
+    $('sHum').textContent = r0(np.relativeHumidity?.value)+'%';
+    $('sDew').textContent = r0(C2F(np.dewpoint?.value))+'°';
+    $('sPres').textContent = r2(mb2in((np.seaLevelPressure?.value??np.barometricPressure?.value)/100));
+    $('rToday').textContent='–'; $('rYest').textContent='–'; $('rRate').textContent='Needs the Tempest token (Settings)';
+  }
+  $('tNow').textContent = r0(tNow)+'°'; $('tHi').textContent = r0(hi); $('tLo').textContent = r0(lo);
+  $('sky').textContent = np.textDescription || '';
+
+  const wd = np.windDirection?.value, ws = kmh2mph(np.windSpeed?.value), wg = kmh2mph(np.windGust?.value);
+  drawCompass(wd, ws);
+  $('wTxt').textContent = ws==null?'–':(ws<0.5?'Calm':`From the ${card(wd)} at ${Math.round(ws)} mph`);
+  $('sGust').textContent = wg==null?'none':Math.round(wg)+' mph';
+  if(np.timestamp) $('wSrc').textContent = 'NWS KLNP, Lonesome Pine Airport · '+new Date(np.timestamp).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+
+  const nb = [
+    ['Date', new Date().toLocaleDateString(undefined,{month:'numeric',day:'numeric'})],
+    ['Time', new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})],
+    ['Temp now', r0(tNow)+' °F'],
+    ['High / low', r0(hi)+' / '+r0(lo)+' °F'],
+    ['Rain today', ob?r2(mm2in(ob.precip_accum_local_day))+' in':'–'],
+    ['Wind', ws==null?'–':(ws<0.5?'Calm':card(wd)+' '+Math.round(ws)+' mph')],
+    ['Sky', np.textDescription||'–'],
+    ['Pressure', $('sPres').textContent+' inHg']
+  ];
+  $('nb').innerHTML = nb.map(([l,v])=>`<div><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join('');
+
+  const end = new Date(); end.setDate(end.getDate()-1); const st = new Date(end); st.setDate(st.getDate()-6);
+  $('week').innerHTML = dayRows(ymd(st), ymd(end)).map(r=>`<div class="day"><div class="d">${esc(dayName(r.date))} ${esc(shortDate(r.date))}</div><div class="t">${r0(r.hi)}° <i>${r0(r.lo)}°</i></div><div class="r">${r.rain==null?'– in':r2(r.rain)+' in'}</div><div class="src">${r.avg==null?'':esc(card(r.dir)+' '+Math.round(r.avg)+' mph')}</div></div>`).join('');
+}
+
+/* ---------- render: archive ---------- */
+let archRows = [];
+async function renderArchive(){
+  const f=$('from').value, t=$('to').value; if(!f||!t) return;
+  $('archMsg').textContent='Loading…';
+  const ys=new Set([parseYmd(f).getFullYear(), parseYmd(t).getFullYear()]);
+  try{ await loadIEM([...ys]); }catch(e){ $('archMsg').textContent='Wind archive: '+e.message; }
+  archRows = dayRows(f,t).reverse();
+  $('tbl').tBodies[0].innerHTML = archRows.map(r=>`<tr class="${r.we?'we':''}"><td>${esc(dayName(r.date))} ${esc(shortDate(r.date))}</td><td>${r0(r.hi)}</td><td>${r0(r.lo)}</td><td class="rn">${r.rain==null?'–':r2(r.rain)}</td><td>${r.avg==null?'–':Math.round(r.avg)+' mph'}</td><td>${r.dir==null?'–':card(r.dir)}</td><td>${r.gust==null?'–':Math.round(r.gust)}</td><td>${r.pres==null?'–':r2(r.pres)}</td></tr>`).join('');
+  $('archMsg').textContent = archRows.length+' days'+(cfg.tempestToken?'':' · rain needs the Tempest token');
+}
+const csv = () => [['Date','High F','Low F','Rain in','Avg wind mph','Wind from','Top gust mph','Pressure inHg'].join(','), ...archRows.map(r=>[r.date,r0(r.hi),r0(r.lo),r.rain==null?'':r2(r.rain),r.avg==null?'':Math.round(r.avg),r.dir==null?'':card(r.dir),r.gust==null?'':Math.round(r.gust),r.pres==null?'':r2(r.pres)].join(','))].join('\n');
+$('btnLoad').onclick = renderArchive;
+$('btnCopy').onclick = async()=>{try{await navigator.clipboard.writeText(csv().replace(/,/g,'\t'));$('archMsg').textContent='Copied. Paste into Sheets or Excel.'}catch(e){$('archMsg').textContent='Copy was blocked by the browser.'}};
+$('btnCsv').onclick = ()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv()],{type:'text/csv'}));a.download=`Norton_weather_${$('from').value}_to_${$('to').value}.csv`;a.click();};
+
+/* ---------- tabs and settings ---------- */
+function show(v){
+  $('now').style.display = v==='archive'?'none':''; $('archive').style.display = v==='archive'?'block':'none';
+  $('tabNow').setAttribute('aria-pressed', v!=='archive'); $('tabArch').setAttribute('aria-pressed', v==='archive');
+  if(v==='archive') renderArchive();
+}
+$('tabNow').onclick=()=>{location.hash='';show('now')};
+$('tabArch').onclick=()=>{location.hash='archive';show('archive')};
+addEventListener('hashchange',()=>show(location.hash==='#archive'?'archive':'now'));
+$('btnSet').onclick=()=>{$('tok').value=cfg.tempestToken||'';$('sid').value=cfg.tempestStation;$('dlg').showModal()};
+$('dlgCancel').onclick=()=>$('dlg').close();
+$('dlgSave').onclick=()=>{cfg.tempestToken=$('tok').value.trim();cfg.tempestStation=+$('sid').value||CONFIG.tempestStation;store.set('nwb_token',cfg.tempestToken);store.set('nwb_station',cfg.tempestStation);$('dlg').close();refresh();};
+
+{ const t=new Date(), f=new Date(); f.setDate(f.getDate()-30); $('to').value=ymd(t); $('from').value=ymd(f); }
+
+async function refresh(){
+  msgs.length=0;
+  const y=new Date().getFullYear(), wk=new Date(); wk.setDate(wk.getDate()-8);
+  const res = await Promise.allSettled([loadTempest(), loadNWS(), loadIEM([...new Set([y, wk.getFullYear()])]).then(safeRender)]);
+  ['Tempest','NWS KLNP','Wind archive'].forEach((n,i)=>{ if(res[i].status==='rejected') msgs.push(n+': '+res[i].reason.message) });
+  const b=$('banner');
+  if(!cfg.tempestToken){ b.style.display='block'; b.innerHTML='Showing KLNP airport data only. Click <b>Settings</b> and paste your Tempest token to add school rain, temperature and pressure.'; }
+  else if(msgs.length){ b.style.display='block'; b.innerHTML='<span class="err">'+msgs.map(esc).join(' · ')+'</span>'; }
+  else b.style.display='none';
+  safeRender();
+  $('upd').textContent = 'Updated '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+' · refreshes every '+CONFIG.refreshMinutes+' min';
+  if(location.hash==='#archive') renderArchive();
+}
+show(location.hash==='#archive'?'archive':'now');
+refresh(); setInterval(refresh, CONFIG.refreshMinutes*60000);
+}
+</script>
+</body>
+</html>
