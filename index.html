@@ -87,6 +87,44 @@ dialog input{width:100%;font:16px Barlow;min-height:44px;padding:0 10px;border:1
 footer{padding:8px clamp(16px,3vw,40px) 20px;color:var(--mute);font-size:13px}
 footer a{color:inherit}
 @media(max-width:1000px){.grid{grid-template-columns:minmax(0,1fr)}.week{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.wkh{margin:22px 0 0;font:600 26px 'Barlow Condensed';color:var(--sky)}
+/* Fit-to-screen board: a wide screen shows the whole Today view with no scrolling */
+@media (min-width:1000px) and (min-aspect-ratio:4/3){
+  html,body{height:100%;overflow:hidden}
+  body.arch{overflow:auto}
+  body{display:flex;flex-direction:column}
+  header{padding-block:1vh;flex:none}
+  header h1{font-size:5.2vh}header .date{font-size:2.6vh}header .clock{font-size:6vh}
+  main{flex:1;min-height:0;width:100%;max-width:none;padding:1.6vh 2vw;display:flex;flex-direction:column}
+  .banner{margin-bottom:1vh;padding:.6vh 12px;flex:none}
+  #now{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:1.6vh}
+  #archive{flex:1;min-height:0;overflow:auto}
+  .grid{min-height:0;gap:1.6vh 1.4vw}
+  .card{padding:1.6vh 1.2vw;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+  .card h2{font-size:3.2vh}
+  .src{font-size:max(12px,1.5vh)}
+  .big{font-size:min(9vw,16vh)}
+  .rain .big{font-size:min(6.5vw,13vh)}
+  .hl{font-size:3.6vh;margin-top:.5vh}.feels,.small{font-size:2.3vh}.sky{font-size:3.3vh;margin-top:.3vh}
+  .rainwrap{flex:1;min-height:0;align-items:center}
+  .gauge{height:min(28vh,100%);width:min(6vw,10vh)}
+  .compass{flex:1;min-height:0;width:auto;max-width:100%;height:auto;max-height:100%}
+  .windtxt{font-size:4.2vh}
+  .strip{margin:0;gap:1vw;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .stat{padding:1vh 1vw}
+  .stat .num{font-size:5vh}.stat .lab{font-size:max(12px,1.7vh)}
+  .bottom{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:1.4vw;align-items:stretch}
+  .note{margin:0;padding:1.4vh 1vw}
+  .note h2{font-size:3vh;margin-bottom:.8vh}
+  .nb{grid-template-columns:repeat(4,minmax(0,1fr));gap:.8vh .6vw}
+  .nb div{padding:.5vh .6vw}.nb b{font-size:3.2vh}.nb span{font-size:max(12px,1.6vh)}
+  .weekbox{display:flex;flex-direction:column}
+  .wkh{margin:0 0 .6vh;font-size:3vh}
+  .week{flex:1;margin:0;gap:.4vw}
+  .day{padding:.8vh .2vw;display:flex;flex-direction:column;justify-content:center}
+  .day .d{font-size:max(12px,1.8vh)}.day .t{font-size:2.9vh}.day .r{font-size:2vh}.day .src{font-size:max(11px,1.4vh)}
+  footer{flex:none;padding:.4vh 2vw .8vh;font-size:max(11px,1.4vh)}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -147,13 +185,17 @@ footer a{color:inherit}
     <div class="card stat"><div class="num" id="sLtg">–</div><div class="lab">Lightning strikes, last hour</div></div>
   </div>
 
+  <div class="bottom">
   <div class="note">
     <h2>Copy into your Data Notebook</h2>
     <div class="nb" id="nb"></div>
   </div>
 
-  <h2 style="margin:22px 0 0;font:600 26px 'Barlow Condensed';color:var(--sky)">Last 7 days</h2>
-  <div class="week" id="week"></div>
+  <div class="weekbox">
+    <h2 class="wkh">Last 7 days</h2>
+    <div class="week" id="week"></div>
+  </div>
+  </div>
 </section>
 
 <section id="archive">
@@ -381,6 +423,7 @@ $('btnCsv').onclick = ()=>{const a=document.createElement('a');a.href=URL.create
 function show(v){
   $('now').style.display = v==='archive'?'none':''; $('archive').style.display = v==='archive'?'block':'none';
   $('tabNow').setAttribute('aria-pressed', v!=='archive'); $('tabArch').setAttribute('aria-pressed', v==='archive');
+  document.body.classList.toggle('arch', v==='archive');
   if(v==='archive') renderArchive();
 }
 $('tabNow').onclick=()=>{location.hash='';show('now')};
