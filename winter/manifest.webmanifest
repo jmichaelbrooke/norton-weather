@@ -1,5 +1,5 @@
 {
-  "id": "./", "name": "Norton Winter", "short_name": "Norton Winter",
+  "id": "./", "name": "BubCast", "short_name": "BubCast",
   "description": "Live winter weather for Norton and High Knob.",
   "lang": "en", "start_url": "./index.html", "scope": "./", "display": "standalone",
   "background_color": "#ffffff", "theme_color": "#ffc82c",

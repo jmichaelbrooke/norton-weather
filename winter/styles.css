@@ -1,4 +1,4 @@
-/* Norton Winter. Same family as Raider Radar: gold bar, black rules, plain sans. */
+/* BubCast. Same family as Raider Radar: gold bar, black rules, plain sans. */
 :root{color-scheme:light dark;--gold:#ffc82c;--ink:#111;--soft:#555;--rule:#d5d3cc;--paper:#fff;--back:#f1f0ec;--cold:#1a5fbf;--warm:#b3321f;--ok:#1d7d43;--warn:#a35c00;--bad:#c22323;--badbg:#fbe5e5;--track:#e4e2db}
 @media(prefers-color-scheme:dark){:root{--ink:#f3f1ea;--soft:#b3afa4;--rule:#3d3b36;--paper:#1f1e1b;--back:#141311;--cold:#82b6ff;--warm:#ff9a85;--ok:#6fd395;--warn:#ffc06b;--bad:#ff8d8d;--badbg:#4a1d1d;--track:#37352f}}
 *{box-sizing:border-box;min-width:0}

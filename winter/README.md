@@ -1,4 +1,4 @@
-# Norton Winter
+# BubCast
 
 A phone web app with live winter weather for Norton and High Knob, VA. Open https://jmichaelbrooke.github.io/norton-weather/winter/ and install it to the home screen.
 
