@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const S = { place: "Norton", days: 4, wm: "HRRR", data: {}, alerts: null, failed: [], ens: {}, loadedAt: 0, alertsAt: 0, busy: false };
+const S = { place: "Norton", days: 4, wm: "HRRR", data: {}, alerts: null, failed: {}, old: [], ens: {}, at: 0, loadedAt: 0, triedAt: 0, alertsAt: 0, busy: false };
 const full = fmt({ weekday: "short", month: "short", day: "numeric", hour: "numeric" }), day = fmt({ weekday: "short", month: "short", day: "numeric" }), clock = fmt({ hour: "numeric", minute: "2-digit" }), hr = fmt({ hour: "numeric" }), wk = fmt({ weekday: "short", day: "numeric" });
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function range(a, d) { const lo = Math.min(...a).toFixed(d), hi = Math.max(...a).toFixed(d); return lo === hi ? hi : lo + " to " + hi; }
@@ -24,8 +24,10 @@ function drawBuses() {
   if (S.busy || !Object.keys(norton).length) { $("bus-day").textContent = "Bus call"; title.className = "read"; title.textContent = S.busy ? "Loading…" : "No forecasts loaded"; return; }
   const g = busGuess(norton, S.alerts, Date.now());
   $("bus-day").textContent = "Bus call for " + day(Date.parse(g.day.date + "T17:00:00Z")); title.textContent = g.title; title.className = "read " + g.tone;
+  /* Old forecasts: say so, and don't claim more than low confidence. */
+  const aged = S.old.filter(o => S.data[o.name]).length * 2 >= Object.keys(S.data).length; if (aged && g.sure) g.sure = "Low";
   const WHY = { High: "the forecasts agree.", Medium: "most forecasts agree.", Low: "the forecasts disagree. Check again in the morning." };
-  $("bus-sure").hidden = !g.sure; $("bus-sure").textContent = g.sure ? `${g.sure} confidence: ${g.sure === "Medium" && g.runs.every(r => r.past || !r.slick) ? "it's still a few days out." : WHY[g.sure]}` : "";
+  $("bus-sure").hidden = !g.sure; $("bus-sure").textContent = g.sure ? `${g.sure} confidence: ${aged ? "these forecasts are hours old. Check again soon." : g.sure === "Medium" && g.runs.every(r => r.past || !r.slick) ? "it's still a few days out." : WHY[g.sure]}` : "";
   for (const r of g.runs) {
     const li = el("li"), a = el("div", "r"), left = el("span"); left.append(el("b", "", r.label), el("span", "sub what", r.what));
     a.append(left, el("b", "call " + (r.past ? "past" : r.call), r.past ? "Passed" : CALLS[r.call])); li.append(a);
@@ -92,23 +94,43 @@ async function refreshAlerts() {
   } catch (e) { S.alerts = null; list.replaceChildren(); box.className = "alert unknown"; title.textContent = "Couldn't check NWS alerts. See weather.gov/mrx."; S.alertsAt = 0; }
   drawBuses();
 }
-function status() { $("status").textContent = S.busy ? "Loading live data…" : !S.loadedAt ? "No connection. Tap Refresh." : "Loaded " + clock(S.loadedAt) + (S.failed.length ? ". Missing: " + S.failed.join(", ") : ""); }
+function status() { $("status").textContent = S.busy ? "Loading…" : !S.loadedAt ? "No forecasts loaded. Tap Refresh." : `Checked ${clock(S.loadedAt)}. Models from ${stamp(S.at)}.`; }
+const stamp = ms => Date.now() - ms > 20 * HOUR || day(ms) !== day(Date.now()) ? full(ms) : clock(ms);
+/* The notice at the top when a feed failed or an older copy is standing in. */
+function drawFeed() {
+  const box = $("feed"), miss = Object.entries(S.failed), group = (list, key) => { const m = new Map(); for (const x of list) m.set(key(x), (m.get(key(x)) || []).concat([x])); return [...m]; };
+  box.replaceChildren(); box.hidden = S.busy || (!S.old.length && !miss.length); if (box.hidden) return;
+  box.append(el("strong", "", S.old.length ? "Some forecasts are old" : "Some forecasts didn't load"));
+  for (const [t, xs] of group(S.old, o => stamp(o.at))) box.append(el("p", "", `Last good copy, from ${t}: ${xs.map(x => x.name).join(", ")}.`));
+  for (const [w, xs] of group(miss, x => x[1])) box.append(el("p", "", `Missing (${w}): ${xs.map(x => x[0]).join(", ")}.`));
+  box.append(el("p", "sub", "BubCast tries again every 5 minutes while it's open. You can also tap Refresh."));
+}
+/* This phone's own last good copy. Storage can be off or full, so every use is guarded. */
+const KEEP = "bubcast-last-1";
+function saved() { try { return JSON.parse(localStorage.getItem(KEEP)) || {}; } catch (e) { return {}; } }
+function save(x) { try { localStorage.setItem(KEEP, JSON.stringify(x)); } catch (e) { /* not saved, no harm */ } }
+
 async function refresh() {
-  if (S.busy) return; S.busy = true; $("refresh").disabled = true; status(); S.data = {}; S.ens = {}; draw();
-  const fresh = {}, failed = [], jobs = Object.keys(MODELS).map(m => [m, () => loadModel(m)]).concat([["NWS", loadNWS]]);
+  if (S.busy) return; S.busy = true; S.triedAt = Date.now(); $("refresh").disabled = true; status(); S.data = {}; S.ens = {}; S.old = []; S.failed = {}; drawFeed(); draw();
+  const mine = saved(), keep = {}, fresh = {}, order = Object.keys(MODELS).concat("NWS"), used = [];
+  const shared = getOnce(SHARED, 12000).catch(() => null);
+  const note = (key, name, r) => { keep[key] = { at: r.at, res: r.res }; if (Date.now() - r.at > OLD) S.old.push({ name, at: r.at }); };
+  const fail = (key, name, e) => { S.failed[name] = reason(e); if (mine[key]) keep[key] = mine[key]; };
+  const got = (n, r) => { note(n, n, r); used.push(r.at); fresh[n] = r.data; S.data = Object.assign({}, S.data, { [n]: r.data }); draw(); };
   await Promise.all([refreshAlerts(),
-    ...jobs.map(async ([n, f]) => { try { fresh[n] = await f(); S.data = Object.assign({}, S.data, { [n]: fresh[n] }); draw(); } catch (e) { failed.push(n); } }),
-    ...[["ECMWF", "ecmwf_ifs025"], ["GFS", "gfs025"]].map(async ([n, id]) => { try { S.ens[n] = await loadEnsemble(id); } catch (e) { S.ens[n] = []; failed.push(n + " ensemble"); } }),
+    ...Object.keys(MODELS).map(async n => { try { const s = await shared; got(n, await loadBest(modelURL(n), res => parseModel(n, res), [s && s.models && s.models[n], mine[n]])); } catch (e) { fail(n, n, e); } }),
+    (async () => { try { let r; try { const res = await loadNWS(); r = { at: Date.now(), res, data: res }; } catch (e) { const c = mine.NWS; if (!c || Date.now() - c.at > TOO_OLD) throw e; r = { at: c.at, res: c.res, data: c.res }; } got("NWS", r); } catch (e) { fail("NWS", "NWS", e); } })(),
+    ...Object.keys(ENSEMBLES).map(async n => { const key = "ens" + n, name = n + " ensemble"; try { const s = await shared, r = await loadBest(ensembleURL(n), res => parseEnsemble(n, res), [s && s.ensembles && s.ensembles[n], mine[key]]); note(key, name, r); S.ens[n] = r.data; } catch (e) { S.ens[n] = []; fail(key, name, e); } }),
     loadDiscussion().then(a => { $("afd").textContent = a.text.trim(); $("afd-time").textContent = "Issued " + full(a.ms); }, () => { $("afd").textContent = "The discussion didn't load."; })]);
-  S.data = {}; for (const [n] of jobs) if (fresh[n]) S.data[n] = fresh[n];
-  S.failed = failed; S.loadedAt = Object.keys(fresh).length ? Date.now() : 0; S.busy = false; $("refresh").disabled = false; status(); draw();
+  S.data = {}; for (const n of order) if (fresh[n]) S.data[n] = fresh[n];
+  save(keep); S.at = Math.min(...used); S.loadedAt = used.length ? Date.now() : 0; S.busy = false; $("refresh").disabled = false; status(); drawFeed(); draw();
 }
 function choose(id, key, num) { const bs = $(id).querySelectorAll("button"); bs.forEach(b => b.addEventListener("click", () => { S[key] = num ? +b.dataset.v : b.dataset.v; bs.forEach(x => x.setAttribute("aria-pressed", x === b)); draw(); })); }
 choose("place", "place"); choose("days", "days", true); choose("wm", "wm");
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => { document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", x === b)); document.querySelectorAll(".tab").forEach(t => { t.hidden = t.id !== "tab-" + b.dataset.tab; }); scrollTo(0, 0); }));
 $("refresh").addEventListener("click", refresh);
-/* Reopening the app: alerts recheck after 2 minutes, models after 20. */
-function wake() { if (document.hidden) return; if (Date.now() - S.loadedAt > 20 * 6e4) refresh(); else if (Date.now() - S.alertsAt > 2 * 6e4) refreshAlerts(); }
+/* Reopening the app: alerts recheck after 2 minutes, models after 20, or after 5 if something was missing or old. */
+function wake() { if (document.hidden) return; if (Date.now() - S.triedAt > (!S.loadedAt || S.old.length || Object.keys(S.failed).length ? 5 : 20) * 6e4) refresh(); else if (Date.now() - S.alertsAt > 2 * 6e4) refreshAlerts(); }
 document.addEventListener("visibilitychange", wake); setInterval(wake, 6e4);
 
 /* Install button, the same way Raider Radar does it. */

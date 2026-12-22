@@ -8,12 +8,28 @@ const MODELS = { HRRR: ["ncep_hrrr_conus", 3], RRFS: ["ncep_rrfs_conus", 4], NBM
 const HOME_ZONES = ["VAZ002", "VAC195", "VAC720"]; // Wise forecast zone, Wise County, City of Norton
 const NEAR_ZONES = ["VAZ001", "VAZ003", "VAZ005", "VAZ006", "VAC105", "VAC051", "VAC169", "VAC167"]; // Lee, Dickenson, Scott, Russell
 
-async function getJSON(url) { try { return await getOnce(url); } catch (e) { return getOnce(url); } } // one retry
-async function getOnce(url) {
-  const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
-  try { const r = await fetch(url, { signal: c.signal, cache: "no-store" }); if (!r.ok) throw new Error("HTTP " + r.status); return await r.json(); }
+const wait = ms => new Promise(r => setTimeout(r, ms));
+/* Tries up to three times, waiting about 2 then 6 seconds, but stops starting new tries after 25 seconds. */
+async function getJSON(url) {
+  const t0 = Date.now();
+  for (let i = 0; ; i++) {
+    try { return await getOnce(url, 20000); }
+    catch (e) { if (i >= 2 || Date.now() - t0 > 25000) throw e; await wait([2000, 6000][i] * (.75 + Math.random() / 2)); }
+  }
+}
+async function getOnce(url, limit) {
+  const c = new AbortController(), t = setTimeout(() => c.abort(), limit);
+  try { const r = await fetch(url, { signal: c.signal, cache: "no-store" }); if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; } return await r.json(); }
   finally { clearTimeout(t); }
 }
+/* Why a feed failed, in plain words. */
+const reason = e => e.status === 429 ? "free limit reached" : e.status ? "service error " + e.status : e.name === "AbortError" ? "too slow to answer" : e.name === "TypeError" ? "couldn't connect" : "bad data";
+
+/* The shared copy: GitHub downloads the models about once an hour (.github/workflows/bubcast-data.yml), so many phones cost Open-Meteo one download. */
+const SHARED = "https://raw.githubusercontent.com/jmichaelbrooke/norton-weather/bubcast-data/latest.json";
+const FRESH = 2.5 * HOUR; // a shared copy newer than this is used as is; older, and the live feed is tried first
+const OLD = 3 * HOUR;     // forecasts older than this get a warning on screen
+const TOO_OLD = 12 * HOUR; // never shown past this
 
 /* Kuchera ratio from the warmest temperature (C) between the ground and 500 mb. */
 function kuchera(maxC) { const d = 271.16 - (maxC + 273.15); return Math.max(0, 12 + (d < 0 ? 2 * d : d)); }
@@ -21,14 +37,16 @@ function kuchera(maxC) { const d = 271.16 - (maxC + 273.15); return Math.max(0, 
 const byPlace = f => Object.values(PLACES).map(f).join(",");
 const OM = "latitude=" + byPlace(p => p[0]) + "&longitude=" + byPlace(p => p[1]) + "&timezone=GMT&temperature_unit=fahrenheit&wind_speed_unit=kn&precipitation_unit=inch";
 
-async function loadModel(name) {
+function modelURL(name) {
   const [id, days] = MODELS[name], winds = name === "HRRR" || name === "GFS";
   let v = "temperature_2m,precipitation,rain,snowfall,wind_speed_10m,wind_direction_10m,wind_gusts_10m";
   if (name === "NBM") v += ",snowfall_probability,freezing_rain_probability,ice_pellets_probability";
   else v += ",showers" + LEVELS.map(l => `,temperature_${l}hPa,geopotential_height_${l}hPa`).join("");
   if (winds) v += WIND_LEVELS.map(l => `,wind_speed_${l}hPa,wind_direction_${l}hPa,relative_humidity_${l}hPa`).join("");
-  const res = await getJSON(`https://api.open-meteo.com/v1/forecast?${OM}&hourly=${v}&past_days=7&forecast_days=${days}&models=${id}`);
-  const out = {};
+  return `https://api.open-meteo.com/v1/forecast?${OM}&hourly=${v}&past_days=7&forecast_days=${days}&models=${id}`;
+}
+function parseModel(name, res) {
+  const winds = name === "HRRR" || name === "GFS", out = {};
   Object.keys(PLACES).forEach((place, pi) => {
     const h = res[pi].hourly, elev = res[pi].elevation * 3.28084; // feet: asking for inches also turns heights into feet
     out[place] = h.time.map((t, i) => {
@@ -70,11 +88,23 @@ async function loadAlerts() {
 }
 async function loadDiscussion() { const j = await getJSON("https://api.weather.gov/products/types/AFD/locations/MRX/latest"); return { ms: Date.parse(j.issuanceTime), text: j.productText }; }
 
-async function loadEnsemble(id) {
-  const [la, lo] = PLACES.Norton, h = (await getJSON(`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${la}&longitude=${lo}&timezone=GMT&precipitation_unit=inch&hourly=snowfall&forecast_days=10&models=${id}`)).hourly;
-  const now = Date.now(), members = Object.keys(h).filter(k => k.startsWith("snowfall")), sum = members.map(() => 0), rows = [];
+const ENSEMBLES = { ECMWF: "ecmwf_ifs025", GFS: "gfs025" };
+function ensembleURL(name) { const [la, lo] = PLACES.Norton; return `https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${la}&longitude=${lo}&timezone=GMT&precipitation_unit=inch&hourly=snowfall&forecast_days=10&models=${ENSEMBLES[name]}`; }
+function parseEnsemble(name, res) {
+  const h = res.hourly, now = Date.now(), members = Object.keys(h).filter(k => k.startsWith("snowfall")), sum = members.map(() => 0), rows = [];
+  if (!members.length) throw new Error(name + " ensemble returned no data");
   h.time.forEach((t, i) => { const ms = Date.parse(t + "Z"); if (ms <= now) return; members.forEach((k, m) => { sum[m] += (h[k][i] || 0) / 7 * 10; }); rows.push({ ms, sums: sum.slice() }); });
   return rows;
+}
+/* One feed, best source first: a fresh shared copy, then live, then the newest good copy from the last 12 hours.
+   copies are { at, res } from the shared file and from this phone. Returns { at, res, data }, plus why live failed if it had to fall back. */
+async function loadBest(url, parse, copies, live) {
+  const now = Date.now(), ok = [];
+  for (const c of copies) if (c && c.at <= now + HOUR && now - c.at < TOO_OLD) try { ok.push({ at: c.at, res: c.res, data: parse(c.res) }); } catch (e) { /* damaged copy, skip it */ }
+  ok.sort((a, b) => b.at - a.at);
+  if (ok.length && now - ok[0].at < FRESH) return ok[0];
+  try { const res = await (live || getJSON)(url); return { at: Date.now(), res, data: parse(res) }; }
+  catch (e) { if (ok.length) return Object.assign(ok[0], { why: reason(e) }); throw e; }
 }
 
 const parts = (() => { const f = new Intl.DateTimeFormat("en-US", { timeZone: TZ, hourCycle: "h23", hour: "2-digit" }); return ms => +f.format(ms); })();
@@ -108,4 +138,4 @@ function upslope(data, now) {
   const rows = ((data.HRRR || data.GFS || {}).Norton || []).filter(r => r.ms > now && r.ms <= now + 36 * HOUR);
   return rows.filter(r => (r.aloft || []).some(a => (a.lev === 850 || a.lev === 800) && a.dir >= 290 && a.dir <= 350 && a.spd >= 12 && a.rh >= 80 && a.c < 0)).map(r => r.ms);
 }
-if (typeof module !== "undefined") module.exports = { kuchera, mornings };
+if (typeof module !== "undefined") module.exports = { kuchera, mornings, MODELS, ENSEMBLES, modelURL, parseModel, ensembleURL, parseEnsemble, getOnce, reason, wait, loadBest, TOO_OLD, HOUR };

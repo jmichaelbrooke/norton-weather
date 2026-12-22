@@ -1,0 +1,34 @@
+name: BubCast forecast copy
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/bubcast-data.yml", "bubcast/weather.js", "bubcast/tools/share.js"]
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: bubcast-data
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download the forecasts
+        run: |
+          git fetch -q origin bubcast-data && git show FETCH_HEAD:latest.json > /tmp/previous.json || true
+          mkdir /tmp/out && node bubcast/tools/share.js /tmp/previous.json /tmp/out/latest.json
+      - name: Replace the shared copy
+        run: |
+          cd /tmp/out && git init -q -b bubcast-data && git add latest.json
+          git -c user.name=bubcast -c user.email=bubcast@users.noreply.github.com commit -qm "Forecast copy"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" bubcast-data
+      - name: Keep the timer on
+        # GitHub turns timers off after 60 quiet days in a public repo. This resets that.
+        if: always()
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/bubcast-data.yml/enable" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
