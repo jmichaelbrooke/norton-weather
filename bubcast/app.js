@@ -20,10 +20,12 @@ function drawToday() {
 const CALLS = { good: "Good to run", maybe: "Toss-up", slick: "Slick or cold", bad: "Bad roads", unknown: "Too early" };
 function drawBuses() {
   const norton = {}; for (const [n, d] of Object.entries(S.data)) norton[n] = d.Norton;
-  const ul = $("bus-runs"), title = $("bus-title"), extra = $("bus-extra"); ul.replaceChildren(); extra.hidden = true;
+  const ul = $("bus-runs"), title = $("bus-title"), extra = $("bus-extra"); ul.replaceChildren(); extra.hidden = true; $("bus-sure").hidden = true;
   if (S.busy || !Object.keys(norton).length) { $("bus-day").textContent = "Bus call"; title.className = "read"; title.textContent = S.busy ? "Loading…" : "No forecasts loaded"; return; }
   const g = busGuess(norton, S.alerts, Date.now());
   $("bus-day").textContent = "Bus call for " + day(Date.parse(g.day.date + "T17:00:00Z")); title.textContent = g.title; title.className = "read " + g.tone;
+  const WHY = { High: "the forecasts agree.", Medium: "most forecasts agree.", Low: "the forecasts disagree. Check again in the morning." };
+  $("bus-sure").hidden = !g.sure; $("bus-sure").textContent = g.sure ? `${g.sure} confidence: ${g.sure === "Medium" && g.runs.every(r => r.past || !r.slick) ? "it's still a few days out." : WHY[g.sure]}` : "";
   for (const r of g.runs) {
     const li = el("li"), a = el("div", "r"), left = el("span"); left.append(el("b", "", r.label), el("span", "sub what", r.what));
     a.append(left, el("b", "call " + (r.past ? "past" : r.call), r.past ? "Passed" : CALLS[r.call])); li.append(a);
@@ -75,7 +77,7 @@ function drawWind() {
       svg.append(sv("rect", { x: x - CW / 2, y: y - RH / 2, width: CW, height: RH, fill: "var(--cold)", "fill-opacity": nw ? (a.rh >= 80 ? .32 : .13) : 0 }));
       const q = a.dir * Math.PI / 180, o = a.spd < 2.5 ? 0 : 12, g = sv("g", { transform: `translate(${x - Math.sin(q) * o},${y + Math.cos(q) * o})` }); g.append(barb(a.spd, a.dir, col)); svg.append(g);
       const hit = sv("rect", { x: x - CW / 2, y: y - RH / 2, width: CW, height: RH, fill: "transparent" }); hit.addEventListener("click", () => { pick.textContent = `${full(r.ms)}, ${a.lev ? a.lev + " mb" : "surface"}: ${Math.round(a.dir)}° at ${Math.round(a.spd)} kt${a.gust ? ", gust " + Math.round(a.gust) : ""}, ${a.c.toFixed(1)}°C${a.rh != null ? ", RH " + Math.round(a.rh) + "%" : ""}`; }); svg.append(hit); });
-    svg.append(sv("text", { x, y: H - 24, "text-anchor": "middle" }, hr(r.ms).replace(" ", "").toLowerCase())); const dd = wk(r.ms); if (dd !== lastDay) { svg.append(sv("text", { x: x - CW / 2 + 4, y: H - 7, "font-weight": 700 }, dd)); lastDay = dd; }
+    svg.append(sv("text", { x, y: H - 24, "text-anchor": "middle" }, hr(r.ms).replace(" ", "").toLowerCase())); const dd = wk(r.ms); if (dd !== lastDay && !(c === 0 && rows[1] && wk(rows[1].ms) !== dd)) { svg.append(sv("text", { x: x - CW / 2 + 4, y: H - 7, "font-weight": 700 }, dd)); lastDay = dd; }
   });
   wrap.append(lab, svg); box.append(wrap); box.after(pick);
 }

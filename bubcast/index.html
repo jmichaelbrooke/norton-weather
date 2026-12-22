@@ -5,13 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BubCast</title>
 <meta name="description" content="Live winter weather for Norton and High Knob: NWS alerts, the 4 to 8 AM road window, Kuchera snow by model and wind barbs.">
-<meta name="theme-color" content="#ffc82c">
+<meta name="theme-color" content="#111111">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="BubCast">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png?v=8">
+<link rel="icon" href="icons/icon-192.png?v=8">
+<link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 <header class="bar">
@@ -23,7 +24,7 @@
   <div class="seg" id="place" role="group" aria-label="Place"><button data-v="Norton" aria-pressed="true">Norton</button><button data-v="High Knob" aria-pressed="false">High Knob</button></div>
 
   <div id="tab-today" class="tab">
-    <section class="card bus" id="bus"><h2 id="bus-day">Bus call</h2><p class="read" id="bus-title">Loading…</p><ul id="bus-runs" class="rows"></ul>
+    <section class="card bus" id="bus"><h2 id="bus-day">Bus call</h2><p class="read" id="bus-title">Loading…</p><p class="sure" id="bus-sure" hidden></p><ul id="bus-runs" class="rows"></ul>
       <p class="note" id="bus-extra" hidden></p><p class="note">BubCast's best guess from forecast snow, ice and cold on Norton roads. It can't see plowing, salt or black ice. <b>This is not a school announcement.</b> The school division makes the final call, usually by 6:30 AM.</p>
       <p class="links"><a href="https://www.nortoncityschools.org/live-feed">Norton's posted calls</a><a href="https://www.wisek12.org/live-feed">Wise County's posted calls</a></p></section>
     <section class="card hero"><h2 id="next-label">Next morning, 4 to 8 AM</h2><p class="read" id="next-read">—</p><dl id="next-facts"></dl><p class="flow" id="flow" hidden></p></section>
@@ -48,8 +49,8 @@
   <p class="note foot">Model data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (NOAA and ECMWF). Alerts and forecast from the <a href="https://www.weather.gov/mrx/">National Weather Service</a>. Not a warning service: keep your phone's emergency alerts on.</p>
 </main>
 <nav class="tabs" aria-label="Views"><button data-tab="today" aria-pressed="true">Today</button><button data-tab="snow" aria-pressed="false">Snow</button><button data-tab="wind" aria-pressed="false">Winds</button><button data-tab="nws" aria-pressed="false">NWS</button></nav>
-<script src="weather.js?v=7"></script>
-<script src="buses.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="weather.js?v=8"></script>
+<script src="buses.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>

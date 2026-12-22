@@ -10,3 +10,4 @@ A phone web app with live winter weather for Norton and High Knob, VA. Open http
 - Tuning: scored against Norton City Schools' posted calls for 104 school days (Nov 2025 to Dec 2026). Those tests used after-the-fact weather, so expect it to do worse the night before. It is a guess, not a school decision.
 - Forecaster's rules built in: warm pavement melts the first snow, wind chill counts as cold, and northwest flow off Black and Pine Mountain gets its own note on the Today screen.
 - When you change a script or the styles, raise the `?v=` number on all four lines in `index.html`, or phones may mix old and new files for a few minutes.
+- Confidence is how well the forecasts agree on the deciding bus run. Scored after the fact on the same 104 days, High was right 87 of 88 times and Low 6 of 11.

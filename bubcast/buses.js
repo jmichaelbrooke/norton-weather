@@ -95,6 +95,11 @@ function busGuess(data, alerts, now) {
   else if (am === "maybe") set("Toss-up: a delay is possible", "maybe", "maybe");
   else if (runs.some(r => !r.past && r.call !== "good")) set(am === "good" ? "Start on time, but watch later" : "Watch the later runs", "maybe", "maybe");
   else set(day.half ? "Run on schedule, 12:30 dismissal day" : "Run on schedule", "good", "run");
-  return { day, runs, title, tone, kind, alertsChecked: alerts != null };
+  /* Confidence is how well the forecasts agree on the run that decides the call. More than two days out, it is never high. */
+  const left = runs.filter(r => !r.past && r.votes > 1), key = kind === "early" ? left.filter(r => r.hour >= 12.5) : kind === "delay" || kind === "closed" ? left.slice(0, 1) : left;
+  const agree = key.length ? Math.min(...key.map(r => Math.max(r.slick, r.votes - r.slick) / r.votes)) : 0;
+  let sure = kind === "unknown" ? "" : agree >= .9 ? "High" : agree >= .7 ? "Medium" : "Low";
+  if (kind === "maybe") sure = "Low"; else if (sure === "High" && left.length && left[0].ms - now > 48 * 36e5) sure = "Medium";
+  return { day, runs, title, tone, kind, sure, alertsChecked: alerts != null };
 }
 if (typeof module !== "undefined") module.exports = { busGuess, schoolDay, roadHistory };
