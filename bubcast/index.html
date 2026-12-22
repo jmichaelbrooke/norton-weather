@@ -23,6 +23,8 @@
   <div class="seg" id="place" role="group" aria-label="Place"><button data-v="Norton" aria-pressed="true">Norton</button><button data-v="High Knob" aria-pressed="false">High Knob</button></div>
 
   <div id="tab-today" class="tab">
+    <section class="card bus" id="bus"><h2 id="bus-day">Bus call</h2><p class="read" id="bus-title">Loading…</p><ul id="bus-runs" class="rows"></ul>
+      <p class="note" id="bus-extra" hidden></p><p class="note">BubCast's best guess from forecast snow and ice on Norton roads. It can't see plowing, salt or black ice. This is not a school announcement: the transportation director makes the final call.</p></section>
     <section class="card hero"><h2 id="next-label">Next morning, 4 to 8 AM</h2><p class="read" id="next-read">—</p><dl id="next-facts"></dl></section>
     <section class="card"><h2>Coming mornings</h2><ul id="mornings" class="rows"></ul><p class="note">Range across the models. Overnight snow and liquid run 8 PM to 8 AM.</p></section>
   </div>
@@ -46,6 +48,7 @@
 </main>
 <nav class="tabs" aria-label="Views"><button data-tab="today" aria-pressed="true">Today</button><button data-tab="snow" aria-pressed="false">Snow</button><button data-tab="wind" aria-pressed="false">Winds</button><button data-tab="nws" aria-pressed="false">NWS</button></nav>
 <script src="weather.js"></script>
+<script src="buses.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

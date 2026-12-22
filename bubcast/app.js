@@ -1,6 +1,6 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const S = { place: "Norton", days: 4, wm: "HRRR", data: {}, failed: [], ens: {}, loadedAt: 0, alertsAt: 0, busy: false };
+const S = { place: "Norton", days: 4, wm: "HRRR", data: {}, alerts: null, failed: [], ens: {}, loadedAt: 0, alertsAt: 0, busy: false };
 const full = fmt({ weekday: "short", month: "short", day: "numeric", hour: "numeric" }), day = fmt({ weekday: "short", month: "short", day: "numeric" }), clock = fmt({ hour: "numeric", minute: "2-digit" }), hr = fmt({ hour: "numeric" }), wk = fmt({ weekday: "short", day: "numeric" });
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function range(a, d) { const lo = Math.min(...a).toFixed(d), hi = Math.max(...a).toFixed(d); return lo === hi ? hi : lo + " to " + hi; }
@@ -14,6 +14,21 @@ function drawToday() {
   const n = ms[0]; $("next-label").textContent = day(n.ms) + ", 4 to 8 AM"; $("next-read").textContent = n.read; $("next-read").className = "read" + (n.top >= .1 ? " snow" : "");
   for (const [k, v] of [["Low temperature", range(n.lows, 0) + "°F"], ["Overnight snow", inches(n.snow)], ["Overnight liquid", wet(n.liquid)], ["Top gust", mph(n.gust)], ["Snow odds (NBM)", n.pSnow == null ? "n/a" : n.pSnow + "%"], ["Ice odds (NBM)", n.pIce == null ? "n/a" : n.pIce + "%"]]) { const d = el("div"); d.append(el("dt", "", k), el("dd", "", v)); facts.append(d); }
   for (const m of ms.slice(1)) { const li = el("li"), a = el("div", "r"), b = el("div", "r sub"); a.append(el("b", "", day(m.ms)), el("span", "", range(m.lows, 0) + "°F")); b.append(el("span", m.top >= .1 ? "hot" : "", m.read), el("span", "", m.top >= .05 ? "Snow: " + inches(m.snow).toLowerCase() : "Gust " + mph(m.gust))); li.append(a, b); list.append(li); }
+}
+const CALLS = { good: "Good to run", maybe: "Toss-up", bad: "Bad roads", unknown: "Too early" };
+function drawBuses() {
+  const norton = {}; for (const [n, d] of Object.entries(S.data)) norton[n] = d.Norton;
+  const ul = $("bus-runs"), title = $("bus-title"), extra = $("bus-extra"); ul.replaceChildren(); extra.hidden = true;
+  if (S.busy || !Object.keys(norton).length) { $("bus-day").textContent = "Bus call"; title.className = "read"; title.textContent = S.busy ? "Loading…" : "No forecasts loaded"; return; }
+  const g = busGuess(norton, S.alerts, Date.now());
+  $("bus-day").textContent = "Bus call for " + day(Date.parse(g.day.date + "T17:00:00Z")); title.textContent = g.title; title.className = "read " + g.tone;
+  for (const r of g.runs) {
+    const li = el("li"), a = el("div", "r"), b = el("div", "r sub"), kind = !r.bad ? "bad" : r.icy && r.snowy ? "snow or ice" : r.icy ? "ice" : "snow";
+    a.append(el("b", "", r.label), el("b", "call " + (r.past ? "past" : r.call), r.past ? "Passed" : CALLS[r.call]));
+    b.append(el("span", "", r.what), el("span", "", r.alert && !r.past ? r.alert : r.votes ? `${r.bad} of ${r.votes} forecasts say ${kind}` : "No forecast yet")); li.append(a, b); ul.append(li);
+  }
+  const say = []; if (g.day.off) say.push(`No school that day (${g.day.off}), so this is only what the roads would allow.`); if (g.day.half) say.push("12:30 dismissal is already scheduled."); if (!g.alertsChecked) say.push("NWS alerts couldn't be checked, so they aren't counted.");
+  extra.textContent = say.join(" "); extra.hidden = !say.length;
 }
 function drawSnow() {
   const ul = $("totals"), now = Date.now(), end = now + S.days * 24 * HOUR; ul.replaceChildren();
@@ -61,15 +76,16 @@ function drawWind() {
   });
   wrap.append(lab, svg); box.append(wrap); box.after(pick);
 }
-const draw = () => { drawToday(); drawSnow(); drawWind(); };
+const draw = () => { drawBuses(); drawToday(); drawSnow(); drawWind(); };
 
 async function refreshAlerts() {
   const box = $("alert"), title = $("alert-title"), list = $("alert-list");
-  try { const a = await loadAlerts(), home = a.filter(x => x.home), near = a.length - home.length; S.alertsAt = Date.now(); list.replaceChildren();
+  try { const a = await loadAlerts(), home = a.filter(x => x.home), near = a.length - home.length; S.alerts = a; S.alertsAt = Date.now(); list.replaceChildren();
     box.className = "alert " + (home.length ? "on" : near ? "near" : "clear");
     title.textContent = (home.length ? [...new Set(home.map(x => x.event))].join(", ") + " for Norton and Wise County." : "No NWS watches, warnings or advisories for Norton and Wise County.") + (near ? ` ${near} nearby.` : "");
     for (const x of a) { const d = el("details"), s = el("summary", "", x.event); s.append(el("span", "", `${full(x.from)} to ${full(x.to)}. ${x.area}`)); d.append(s, el("pre", "", x.text)); list.append(d); }
-  } catch (e) { list.replaceChildren(); box.className = "alert unknown"; title.textContent = "Couldn't check NWS alerts. See weather.gov/mrx."; S.alertsAt = 0; }
+  } catch (e) { S.alerts = null; list.replaceChildren(); box.className = "alert unknown"; title.textContent = "Couldn't check NWS alerts. See weather.gov/mrx."; S.alertsAt = 0; }
+  drawBuses();
 }
 function status() { $("status").textContent = S.busy ? "Loading live data…" : !S.loadedAt ? "No connection. Tap Refresh." : "Loaded " + clock(S.loadedAt) + (S.failed.length ? ". Missing: " + S.failed.join(", ") : ""); }
 async function refresh() {

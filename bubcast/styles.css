@@ -30,3 +30,4 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo
 svg text{fill:var(--soft);font-size:12.5px}.pick{min-height:24px;font-weight:600;margin:8px 0 0;font-size:15px}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--paper);border-top:3px solid var(--ink);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{flex:1;border:0;background:none;min-height:56px;font-weight:650;font-size:15px}.tabs button[aria-pressed=true]{background:var(--gold);color:#111}
+.read.good{color:var(--ok)}.read.maybe,.call.maybe{color:var(--warn)}.read.bad,.call.bad{color:var(--bad)}.call.good{color:var(--ok)}.call.past,.call.unknown{color:var(--soft)}
