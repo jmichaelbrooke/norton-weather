@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <header class="bar">
@@ -26,7 +26,7 @@
     <section class="card bus" id="bus"><h2 id="bus-day">Bus call</h2><p class="read" id="bus-title">Loading…</p><ul id="bus-runs" class="rows"></ul>
       <p class="note" id="bus-extra" hidden></p><p class="note">BubCast's best guess from forecast snow, ice and cold on Norton roads. It can't see plowing, salt or black ice. <b>This is not a school announcement.</b> The school division makes the final call, usually by 6:30 AM.</p>
       <p class="links"><a href="https://www.nortoncityschools.org/live-feed">Norton's posted calls</a><a href="https://www.wisek12.org/live-feed">Wise County's posted calls</a></p></section>
-    <section class="card hero"><h2 id="next-label">Next morning, 4 to 8 AM</h2><p class="read" id="next-read">—</p><dl id="next-facts"></dl></section>
+    <section class="card hero"><h2 id="next-label">Next morning, 4 to 8 AM</h2><p class="read" id="next-read">—</p><dl id="next-facts"></dl><p class="flow" id="flow" hidden></p></section>
     <section class="card"><h2>Coming mornings</h2><ul id="mornings" class="rows"></ul><p class="note">Range across the models. Overnight snow and liquid run 8 PM to 8 AM.</p></section>
   </div>
 
@@ -48,8 +48,8 @@
   <p class="note foot">Model data by <a href="https://open-meteo.com/">Open-Meteo.com</a> (NOAA and ECMWF). Alerts and forecast from the <a href="https://www.weather.gov/mrx/">National Weather Service</a>. Not a warning service: keep your phone's emergency alerts on.</p>
 </main>
 <nav class="tabs" aria-label="Views"><button data-tab="today" aria-pressed="true">Today</button><button data-tab="snow" aria-pressed="false">Snow</button><button data-tab="wind" aria-pressed="false">Winds</button><button data-tab="nws" aria-pressed="false">NWS</button></nav>
-<script src="weather.js?v=6"></script>
-<script src="buses.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="weather.js?v=7"></script>
+<script src="buses.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

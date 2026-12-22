@@ -102,4 +102,10 @@ function mornings(data, place, now) {
   }
   return out;
 }
+/* Northwest flow off Black Mountain and Pine Mountain: cold, moist wind from 290 to 350 degrees near ridge height.
+   Snow showers then linger, and most models run low. Returns the hours it is on in the next day and a half. */
+function upslope(data, now) {
+  const rows = ((data.HRRR || data.GFS || {}).Norton || []).filter(r => r.ms > now && r.ms <= now + 36 * HOUR);
+  return rows.filter(r => (r.aloft || []).some(a => (a.lev === 850 || a.lev === 800) && a.dir >= 290 && a.dir <= 350 && a.spd >= 12 && a.rh >= 80 && a.c < 0)).map(r => r.ms);
+}
 if (typeof module !== "undefined") module.exports = { kuchera, mornings };

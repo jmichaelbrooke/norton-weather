@@ -13,6 +13,8 @@ function drawToday() {
   if (!ms.length) { $("next-read").textContent = S.busy ? "Loading…" : "No model data loaded"; $("next-read").className = "read"; return; }
   const n = ms[0]; $("next-label").textContent = day(n.ms) + ", 4 to 8 AM"; $("next-read").textContent = n.read; $("next-read").className = "read" + (n.top >= .1 ? " snow" : "");
   for (const [k, v] of [["Low temperature", range(n.lows, 0) + "°F"], ["Overnight snow", inches(n.snow)], ["Overnight liquid", wet(n.liquid)], ["Top gust", mph(n.gust)], ["Snow odds (NBM)", n.pSnow == null ? "n/a" : n.pSnow + "%"], ["Ice odds (NBM)", n.pIce == null ? "n/a" : n.pIce + "%"]]) { const d = el("div"); d.append(el("dt", "", k), el("dd", "", v)); facts.append(d); }
+  const up = upslope(S.data, Date.now()); $("flow").hidden = up.length < 4;
+  if (up.length >= 4) $("flow").textContent = `Northwest flow from about ${full(up[0])} to ${full(up[up.length - 1])}. Snow showers off Black and Pine Mountain can linger, and models often run low.`;
   for (const m of ms.slice(1)) { const li = el("li"), a = el("div", "r"), b = el("div", "r sub"); a.append(el("b", "", day(m.ms)), el("span", "", range(m.lows, 0) + "°F")); b.append(el("span", m.top >= .1 ? "hot" : "", m.read), el("span", "", m.top >= .05 ? "Snow: " + inches(m.snow).toLowerCase() : "Gust " + mph(m.gust))); li.append(a, b); list.append(li); }
 }
 const CALLS = { good: "Good to run", maybe: "Toss-up", slick: "Slick or cold", bad: "Bad roads", unknown: "Too early" };

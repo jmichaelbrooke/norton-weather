@@ -33,3 +33,4 @@ svg text{fill:var(--soft);font-size:12.5px}.pick{min-height:24px;font-weight:600
 .read.good{color:var(--ok)}.read.maybe,.call.maybe{color:var(--warn)}.read.bad,.call.bad{color:var(--bad)}.call.good{color:var(--ok)}.call.past,.call.unknown{color:var(--soft)}
 .read.slick,.call.slick{color:var(--warn)}.what{margin-left:8px}.bus .rows li{padding:8px 0}
 .links{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px 0 0}.links a{color:inherit;font-weight:600;font-size:15px;padding:10px 0}
+.flow{margin:14px 0 0;padding-top:12px;border-top:1px solid var(--rule);font-weight:600;color:var(--cold)}

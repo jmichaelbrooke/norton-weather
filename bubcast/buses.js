@@ -11,6 +11,7 @@ const ROAD = {
   freezesAt: 32,     // wet roads can be icy at or below this
   glaze: 0.05,       // inches of freezing rain that make roads bad
   cold: 15,          // F. The plan considers a change below 15
+  windChill: 10,     // F. Wind chills below this also count as cold
   veryCold: 8,       // F. Norton has closed on mornings this cold
   incoming: 0.3,     // inches falling 8 AM to 5 PM that make the ride home a concern, even if it melts at first
   meltPerDegree: 0.015, clearing: 0.005, // inches of snow lost per hour: per degree above 32, and to plows and traffic 4 AM to 8 PM
@@ -22,20 +23,22 @@ const HALF_DAYS = ["2027-01-07", "2027-01-08", "2027-02-12", "2027-03-12", "2027
 
 const localParts = (() => { const f = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", weekday: "short" }); return ms => { const o = {}; for (const p of f.formatToParts(ms)) o[p.type] = p.value; return { date: `${o.year}-${o.month}-${o.day}`, hour: +o.hour + o.minute / 60, dow: o.weekday.slice(0, 3) }; }; })();
 
+function windChill(r) { const v = (r.spd || 0) * 1.15078; return r.temp > 50 || v < 3 ? r.temp : 35.74 + .6215 * r.temp - 35.75 * Math.pow(v, .16) + .4275 * r.temp * Math.pow(v, .16); }
+
 /* Road state after each hour of one forecast. level: 0 fine, 1 slick or cold, 2 bad. */
 function roadHistory(rows) {
-  let snow = 0, film = 0, glaze = 0; const out = [], temps = [];
+  let snow = 0, film = 0, glaze = 0; let ground = null; const out = [];
   for (const r of rows) {
     const h = Math.floor(localParts(r.ms).hour), sun = h >= 10 && h <= 14 ? 5 : h >= 9 && h <= 15 ? 3 : 0, road = r.temp + sun;
-    temps.push(r.temp); const recent = temps.slice(-24), mean = recent.reduce((a, b) => a + b, 0) / recent.length;
+    ground = ground == null ? road : ground + (road - ground) / 8; // pavement lags the air by about 8 hours
     const water = r.water != null ? r.water : r.snow / 12, rain = Math.max(0, r.liquid - water);
-    const stick = Math.min(1, Math.max(0, (ROAD.sticksBelow - r.temp) / (ROAD.sticksBelow - 30))) * (mean > 45 ? .5 : 1);
+    const stick = Math.min(1, Math.max(0, (ROAD.sticksBelow - r.temp) / (ROAD.sticksBelow - 30))) * Math.min(1, Math.max(.1, (40 - ground) / 6)); // warm pavement melts the first snow
     snow += r.snow * stick; film += rain + water * (1 - stick);
     if (rain >= .005 && r.temp <= 32 && (r.pIce == null || r.pIce >= 30)) glaze += rain;
     const lost = Math.min(snow, Math.max(0, road - 32) * ROAD.meltPerDegree + (h >= 4 && h <= 20 ? ROAD.clearing : 0)); snow -= lost;
     if (road > 32) { film += lost / 10; glaze = Math.max(0, glaze - (road - 32) * .02); }
     film = Math.max(0, Math.min(.05, film) - (road < 36 ? ROAD.driesCold : ROAD.dries));
-    const ice = glaze >= .01 || (film >= .01 && road <= ROAD.freezesAt), why = snow >= ROAD.slickSnow ? "snow" : ice ? "ice" : r.temp < ROAD.cold ? "cold" : "";
+    const ice = glaze >= .01 || (film >= .01 && road <= ROAD.freezesAt), why = snow >= ROAD.slickSnow ? "snow" : ice ? "ice" : r.temp < ROAD.cold || windChill(r) < ROAD.windChill ? "cold" : "";
     out.push({ ms: r.ms, fell: r.snow, why, level: snow >= ROAD.badSnow || glaze >= ROAD.glaze || r.temp < ROAD.veryCold ? 2 : why ? 1 : 0 });
   }
   return out;
