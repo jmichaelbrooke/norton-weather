@@ -27,7 +27,7 @@ async function loadModel(name) {
   if (name === "NBM") v += ",snowfall_probability,freezing_rain_probability,ice_pellets_probability";
   else v += ",showers" + LEVELS.map(l => `,temperature_${l}hPa,geopotential_height_${l}hPa`).join("");
   if (winds) v += WIND_LEVELS.map(l => `,wind_speed_${l}hPa,wind_direction_${l}hPa,relative_humidity_${l}hPa`).join("");
-  const res = await getJSON(`https://api.open-meteo.com/v1/forecast?${OM}&hourly=${v}&forecast_days=${days}&models=${id}`);
+  const res = await getJSON(`https://api.open-meteo.com/v1/forecast?${OM}&hourly=${v}&past_days=7&forecast_days=${days}&models=${id}`);
   const out = {};
   Object.keys(PLACES).forEach((place, pi) => {
     const h = res[pi].hourly, elev = res[pi].elevation * 3.28084; // feet: asking for inches also turns heights into feet

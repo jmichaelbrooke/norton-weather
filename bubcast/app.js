@@ -15,7 +15,7 @@ function drawToday() {
   for (const [k, v] of [["Low temperature", range(n.lows, 0) + "°F"], ["Overnight snow", inches(n.snow)], ["Overnight liquid", wet(n.liquid)], ["Top gust", mph(n.gust)], ["Snow odds (NBM)", n.pSnow == null ? "n/a" : n.pSnow + "%"], ["Ice odds (NBM)", n.pIce == null ? "n/a" : n.pIce + "%"]]) { const d = el("div"); d.append(el("dt", "", k), el("dd", "", v)); facts.append(d); }
   for (const m of ms.slice(1)) { const li = el("li"), a = el("div", "r"), b = el("div", "r sub"); a.append(el("b", "", day(m.ms)), el("span", "", range(m.lows, 0) + "°F")); b.append(el("span", m.top >= .1 ? "hot" : "", m.read), el("span", "", m.top >= .05 ? "Snow: " + inches(m.snow).toLowerCase() : "Gust " + mph(m.gust))); li.append(a, b); list.append(li); }
 }
-const CALLS = { good: "Good to run", maybe: "Toss-up", bad: "Bad roads", unknown: "Too early" };
+const CALLS = { good: "Good to run", maybe: "Toss-up", slick: "Slick or cold", bad: "Bad roads", unknown: "Too early" };
 function drawBuses() {
   const norton = {}; for (const [n, d] of Object.entries(S.data)) norton[n] = d.Norton;
   const ul = $("bus-runs"), title = $("bus-title"), extra = $("bus-extra"); ul.replaceChildren(); extra.hidden = true;
@@ -23,11 +23,12 @@ function drawBuses() {
   const g = busGuess(norton, S.alerts, Date.now());
   $("bus-day").textContent = "Bus call for " + day(Date.parse(g.day.date + "T17:00:00Z")); title.textContent = g.title; title.className = "read " + g.tone;
   for (const r of g.runs) {
-    const li = el("li"), a = el("div", "r"), b = el("div", "r sub"), kind = !r.bad ? "bad" : r.icy && r.snowy ? "snow or ice" : r.icy ? "ice" : "snow";
-    a.append(el("b", "", r.label), el("b", "call " + (r.past ? "past" : r.call), r.past ? "Passed" : CALLS[r.call]));
-    b.append(el("span", "", r.what), el("span", "", r.alert && !r.past ? r.alert : r.votes ? `${r.bad} of ${r.votes} forecasts say ${kind}` : "No forecast yet")); li.append(a, b); ul.append(li);
+    const li = el("li"), a = el("div", "r"), left = el("span"); left.append(el("b", "", r.label), el("span", "sub what", r.what));
+    a.append(left, el("b", "call " + (r.past ? "past" : r.call), r.past ? "Passed" : CALLS[r.call])); li.append(a);
+    if (!r.past && (r.slick || r.alert)) { const why = Object.entries(r.why).sort((x, y) => y[1] - x[1]).map(x => x[0]).join(", "); li.append(el("div", "sub", [r.slick ? `${r.slick} of ${r.votes} forecasts: ${why}` : "", r.alert].filter(Boolean).join(". "))); }
+    ul.append(li);
   }
-  const say = []; if (g.day.off) say.push(`No school that day (${g.day.off}), so this is only what the roads would allow.`); if (g.day.half) say.push("12:30 dismissal is already scheduled."); if (!g.alertsChecked) say.push("NWS alerts couldn't be checked, so they aren't counted.");
+  const say = []; if (g.kind === "delay") say.push("Alternate bus routes are possible."); if (g.day.off) say.push(`No school that day (${g.day.off}), so this is only what the roads would allow.`); if (g.day.half) say.push("12:30 dismissal is already scheduled."); if (!g.alertsChecked) say.push("NWS alerts couldn't be checked, so they aren't counted.");
   extra.textContent = say.join(" "); extra.hidden = !say.length;
 }
 function drawSnow() {
