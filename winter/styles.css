@@ -1,0 +1,32 @@
+/* Norton Winter. Same family as Raider Radar: gold bar, black rules, plain sans. */
+:root{color-scheme:light dark;--gold:#ffc82c;--ink:#111;--soft:#555;--rule:#d5d3cc;--paper:#fff;--back:#f1f0ec;--cold:#1a5fbf;--warm:#b3321f;--ok:#1d7d43;--warn:#a35c00;--bad:#c22323;--badbg:#fbe5e5;--track:#e4e2db}
+@media(prefers-color-scheme:dark){:root{--ink:#f3f1ea;--soft:#b3afa4;--rule:#3d3b36;--paper:#1f1e1b;--back:#141311;--cold:#82b6ff;--warm:#ff9a85;--ok:#6fd395;--warn:#ffc06b;--bad:#ff8d8d;--badbg:#4a1d1d;--track:#37352f}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--back);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:calc(72px + env(safe-area-inset-bottom));-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;cursor:pointer}:focus-visible{outline:3px solid var(--cold);outline-offset:2px}
+[hidden]{display:none!important}
+.bar{position:sticky;top:0;z-index:5;background:var(--gold);color:#111;border-bottom:3px solid #111;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bar h1{font-size:22px;line-height:1.1;margin:0;font-weight:800}.bar p{margin:3px 0 0;font-size:13.5px}
+.bar-btns{display:flex;gap:8px;flex:none}.bar button{background:#fff;color:#111;border:2px solid #111;border-radius:7px;min-height:44px;padding:0 12px;font-weight:600;font-size:15px}
+main{max-width:640px;margin:0 auto;padding:12px;display:grid;gap:12px}
+.tab{display:grid;gap:12px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:10px;padding:14px}
+h2{font-size:17px;margin:0 0 8px}
+.alert{border-radius:10px;padding:12px 14px;border:2px solid var(--rule);background:var(--paper)}
+.alert strong{font-size:17px;line-height:1.3;display:block}.alert.clear{border-color:var(--ok)}.alert.near{border-color:var(--warn)}.alert.on{border-color:var(--bad);background:var(--badbg)}
+.alert details{border-top:1px solid var(--rule);margin-top:10px}.alert summary{padding:10px 0;font-weight:600;cursor:pointer}.alert summary span{display:block;font-weight:400;font-size:14px;color:var(--soft)}
+.seg{display:flex;border:2px solid var(--ink);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--paper);min-height:44px;font-weight:600;font-size:15px;padding:0 4px}.seg button+button{border-left:2px solid var(--ink)}.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.read{font-size:26px;line-height:1.15;font-weight:750;margin:0 0 12px}.read.snow{color:var(--cold)}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin:0}dt{font-size:13.5px;color:var(--soft)}dd{margin:0;font-size:19px;font-weight:650;font-variant-numeric:tabular-nums}
+.rows{list-style:none;margin:0;padding:0}.rows li{padding:10px 0;border-top:1px solid var(--rule);font-variant-numeric:tabular-nums}.rows li:first-child{border-top:0}
+.r{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.r b{font-weight:650}.sub{font-size:14px;color:var(--soft)}.hot{color:var(--cold);font-weight:650}
+.track{height:12px;background:var(--track);border-radius:3px;margin:6px 0 4px;overflow:hidden}.track i{display:block;height:100%;background:var(--cold)}
+.seg+.rows,.seg+.scroll{margin-top:10px}
+.note{font-size:13.5px;color:var(--soft);margin:8px 0 0}.foot{text-align:center;padding:0 8px}.note a{color:inherit}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}th{font-size:13.5px;color:var(--soft);font-weight:500;text-align:right;padding:4px 0}td{text-align:right;padding:9px 0;border-top:1px solid var(--rule)}th:first-child,td:first-child{text-align:left}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:8px 0}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.barbwrap{display:flex}.barbwrap .lab{position:sticky;left:0;background:var(--paper);flex:none;z-index:1}
+svg text{fill:var(--soft);font-size:12.5px}.pick{min-height:24px;font-weight:600;margin:8px 0 0;font-size:15px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--paper);border-top:3px solid var(--ink);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;border:0;background:none;min-height:56px;font-weight:650;font-size:15px}.tabs button[aria-pressed=true]{background:var(--gold);color:#111}
